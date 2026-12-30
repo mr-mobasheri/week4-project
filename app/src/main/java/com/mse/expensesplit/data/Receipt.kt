@@ -14,3 +14,7 @@ fun Group.spendingByMember(): List<MemberSpending> {
         MemberSpending(balance.member, paid, paid - balance.net)
     }
 }
+
+data class RemovedExpense(val groupId: String, val expense: Expense, val index: Int)
+
+fun Group.restore(removed: RemovedExpense): Group = this
