@@ -7,4 +7,10 @@ fun Group.findExpenses(query: String): List<Expense> {
 
 data class MemberSpending(val member: Member, val paid: Long, val share: Long)
 
-fun Group.spendingByMember(): List<MemberSpending> = emptyList()
+fun Group.spendingByMember(): List<MemberSpending> {
+    val payments = expenses.groupingBy { it.paidById }.fold(0L) { total, expense -> total + expense.amount }
+    return SettlementCalculator.calculateBalances(members, expenses).map { balance ->
+        val paid = payments[balance.member.id] ?: 0L
+        MemberSpending(balance.member, paid, paid - balance.net)
+    }
+}

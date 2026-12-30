@@ -35,6 +35,7 @@ import com.mse.expensesplit.data.Group
 import com.mse.expensesplit.data.GroupStore
 import com.mse.expensesplit.data.SettlementCalculator
 import com.mse.expensesplit.data.findExpenses
+import com.mse.expensesplit.data.spendingByMember
 import com.mse.expensesplit.ui.components.NumberInput
 import com.mse.expensesplit.ui.components.PrimaryButton
 import com.mse.expensesplit.ui.components.SecondaryButton
@@ -270,6 +271,24 @@ private fun ReceiptSection(group: Group) {
         modifier = Modifier.testTag("receiptTotal"),
         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
     )
+
+    var showSpending by rememberSaveable(group.id) { mutableStateOf(false) }
+    SecondaryButton(
+        text = if (showSpending) "Hide member breakdown" else "Show member breakdown",
+        onClick = { showSpending = !showSpending },
+        modifier = Modifier.testTag("toggleSpending")
+    )
+    if (showSpending) {
+        group.spendingByMember().forEach { (member, paid, share) ->
+            Column(Modifier.testTag("spending_${member.name}")) {
+                Text(member.name, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Paid ${formatTomans(paid)} · Share ${formatTomans(share)}",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        }
+    }
 
     Text("Who pays whom", style = MaterialTheme.typography.titleSmall)
     val transfers = SettlementCalculator.calculateTransfers(group.members, group.expenses)
