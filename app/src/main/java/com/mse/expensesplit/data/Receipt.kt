@@ -17,4 +17,9 @@ fun Group.spendingByMember(): List<MemberSpending> {
 
 data class RemovedExpense(val groupId: String, val expense: Expense, val index: Int)
 
-fun Group.restore(removed: RemovedExpense): Group = this
+fun Group.restore(removed: RemovedExpense): Group {
+    if (id != removed.groupId || expenses.any { it.id == removed.expense.id }) return this
+    val updated = expenses.toMutableList()
+    updated.add(removed.index.coerceIn(0, updated.size), removed.expense)
+    return copy(expenses = updated)
+}

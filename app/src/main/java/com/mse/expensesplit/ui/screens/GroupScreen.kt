@@ -33,6 +33,7 @@ import com.mse.expensesplit.data.ExpenseErrors
 import com.mse.expensesplit.data.ExpenseValidator
 import com.mse.expensesplit.data.Group
 import com.mse.expensesplit.data.GroupStore
+import com.mse.expensesplit.data.RemovedExpense
 import com.mse.expensesplit.data.SettlementCalculator
 import com.mse.expensesplit.data.findExpenses
 import com.mse.expensesplit.data.spendingByMember
@@ -224,6 +225,18 @@ private fun ExpenseForm(group: Group) {
 @Composable
 private fun ReceiptSection(group: Group) {
     Text("Receipt", style = MaterialTheme.typography.titleMedium)
+    var lastRemoved by remember(group.id) { mutableStateOf<RemovedExpense?>(null) }
+    lastRemoved?.let { removed ->
+        Text("Removed ${removed.expense.title}", style = MaterialTheme.typography.bodyMedium)
+        SecondaryButton(
+            text = "Undo removal",
+            onClick = {
+                GroupStore.restoreExpense(removed)
+                lastRemoved = null
+            },
+            modifier = Modifier.testTag("undoRemoval")
+        )
+    }
     if (group.expenses.isEmpty()) {
         Text(
             "No expenses yet.",
@@ -262,12 +275,17 @@ private fun ReceiptSection(group: Group) {
                 "Paid by ${nameOf(expense.paidById)} · shared by ${expense.participantIds.joinToString("، ") { nameOf(it) }}",
                 style = MaterialTheme.typography.bodyMedium
             )
+            SecondaryButton(
+                text = "Remove",
+                onClick = { lastRemoved = GroupStore.removeExpense(group.id, expense.id) },
+                modifier = Modifier.padding(top = Dimens.spacingSm).testTag("remove_${expense.id}")
+            )
         }
     }
 
+    val totalLabel = if (query.isBlank()) "Total" else "Group total"
     Text(
-        if (query.isBlank()) "Total: ${formatTomans(group.expenses.sumOf { it.amount })}"
-        else "Group total: ${formatTomans(group.expenses.sumOf { it.amount })}",
+        "$totalLabel: ${formatTomans(group.expenses.sumOf { it.amount })}",
         modifier = Modifier.testTag("receiptTotal"),
         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
     )

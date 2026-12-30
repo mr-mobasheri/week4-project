@@ -41,8 +41,17 @@ object GroupStore {
         updateGroup(groupId) { it.copy(expenses = it.expenses + expense) }
     }
 
-    fun removeExpense(groupId: String, expenseId: String) {
-        updateGroup(groupId) { it.copy(expenses = it.expenses.filterNot { it.id == expenseId }) }
+    fun removeExpense(groupId: String, expenseId: String): RemovedExpense? {
+        val group = groupById(groupId) ?: return null
+        val index = group.expenses.indexOfFirst { it.id == expenseId }
+        if (index < 0) return null
+        val removed = RemovedExpense(groupId, group.expenses[index], index)
+        updateGroup(groupId) { it.copy(expenses = it.expenses - removed.expense) }
+        return removed
+    }
+
+    fun restoreExpense(removed: RemovedExpense) {
+        updateGroup(removed.groupId) { it.restore(removed) }
     }
 
     private fun updateGroup(groupId: String, transform: (Group) -> Group) {
