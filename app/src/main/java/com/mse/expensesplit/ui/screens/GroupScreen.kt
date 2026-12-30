@@ -34,6 +34,7 @@ import com.mse.expensesplit.data.ExpenseValidator
 import com.mse.expensesplit.data.Group
 import com.mse.expensesplit.data.GroupStore
 import com.mse.expensesplit.data.SettlementCalculator
+import com.mse.expensesplit.data.findExpenses
 import com.mse.expensesplit.ui.components.NumberInput
 import com.mse.expensesplit.ui.components.PrimaryButton
 import com.mse.expensesplit.ui.components.SecondaryButton
@@ -233,7 +234,24 @@ private fun ReceiptSection(group: Group) {
 
     val nameOf: (String) -> String = { id -> group.members.firstOrNull { it.id == id }?.name ?: "?" }
 
-    group.expenses.forEach { expense ->
+    var query by rememberSaveable(group.id) { mutableStateOf("") }
+    TextInput(
+        label = "Search expenses by title",
+        value = query,
+        onValueChange = { query = it },
+        modifier = Modifier.testTag("receiptSearch")
+    )
+    val visibleExpenses = group.findExpenses(query)
+    if (query.isNotBlank()) {
+        Text(
+            if (visibleExpenses.isEmpty()) "No matching expenses."
+            else "${visibleExpenses.size} of ${group.expenses.size} expenses · ${formatTomans(visibleExpenses.sumOf { it.amount })}",
+            modifier = Modifier.testTag("searchSummary"),
+            style = MaterialTheme.typography.bodyMedium
+        )
+        SecondaryButton(text = "Clear search", onClick = { query = "" })
+    }
+    visibleExpenses.forEach { expense ->
         Column(modifier = Modifier.testTag("receiptRow")) {
             Text(
                 "${expense.title}: ${formatTomans(expense.amount)}",
@@ -247,7 +265,8 @@ private fun ReceiptSection(group: Group) {
     }
 
     Text(
-        "Total: ${formatTomans(group.expenses.sumOf { it.amount })}",
+        if (query.isBlank()) "Total: ${formatTomans(group.expenses.sumOf { it.amount })}"
+        else "Group total: ${formatTomans(group.expenses.sumOf { it.amount })}",
         modifier = Modifier.testTag("receiptTotal"),
         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
     )
